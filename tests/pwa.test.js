@@ -501,3 +501,16 @@ test('the queue is saved by adding to what other tabs saved, and its keys stay o
   assert.match(page, /const based = op\.type === 'entry' && Number\.isInteger\(g\.group\.version\) && g\.entries\.some\(e => e\.id === op\.id\);/);
   assert.match(page, /L\.requeue\(g\.pending\.slice\(sending\.length\), sending, refused, state\.group\.version\)/);
 });
+
+test('no page links to an Android app file: no .apk, no /app, no releases repository', () => {
+  // The Worker still answers /app for old links; no page links to the file.
+  const pages = fs.readdirSync(WEB, { recursive: true }).filter(f => String(f).endsWith('.html'));
+  assert.ok(pages.length >= 1);
+  for (const file of pages) {
+    const html = read(file).toString();
+    assert.doesNotMatch(html, /\.apk\b/i, file);
+    assert.doesNotMatch(html, /["'`](?:https?:\/\/[^"'`\s]*)?\/app\/?(?:[?#][^"'`]*)?["'`]/, file);
+    assert.doesNotMatch(html, /[-/]releases\b|githubusercontent/i, file);
+    assert.doesNotMatch(html, /Get the Android app|id="getApp"/, file);
+  }
+});

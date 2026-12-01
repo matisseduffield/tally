@@ -26,7 +26,7 @@ const made = () => {
 // Named in the sources of the website and the Android app; never in the iPhone copy.
 const ELSEWHERE = [
   'installUpdate', 'checkUpdate', 'updateCard', 'Update available', 'Check for updates', 'allow installs from Tally',
-  'tellAppWatch', "type: 'watch'", 'tallyBack', "type: 'back'", 'Get the Android app',
+  'tellAppWatch', "type: 'watch'", 'tallyBack', "type: 'back'",
   'pwa.js', 'manifest.json', 'installHint', 'Add to Home Screen', 'apple-touch-icon',
   '__VERSION__', 'location.reload', 'tally.libReload', 'LIB_VERSION', 'Android', 'tallyApp.ios',
   'tally.matisseduffield.workers.dev', 'appassets.androidplatform.net', 'location.hostname', 'location.pathname', 'onSite',

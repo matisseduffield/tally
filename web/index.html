@@ -1094,9 +1094,6 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     <div class="about-links">
       <a class="about-row" href="mailto:support@teloone.au?subject=Tally"><span>Contact support<small>support@teloone.au</small></span></a>
       <div class="about-legal"><a class="about-row" href="https://teloone.au/apps/tally/privacy/" rel="noreferrer">Privacy policy</a><a class="about-row" href="https://teloone.au/apps/tally/terms/" rel="noreferrer">Terms of use</a></div>
-      <!-- ios:cut -->
-      <a class="about-row" id="getApp" href="/app" hidden>Get the Android app</a>
-      <!-- ios:end -->
     </div>
     <p class="about-foot"><a href="https://www.exchangerate-api.com" rel="noreferrer">Rates by Exchange Rate API</a> and Coinbase<br>Made in Adelaide by Telo One</p>
   </div>
@@ -4114,10 +4111,6 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   if (pathCode/* ios:cut */ || location.pathname.startsWith('/j/')/* ios:end */) history.replaceState({}, '', /* ios:cut */location.pathname.startsWith('/j/') ? '/' : /* ios:end */'#');
   else if (overHome) history.replaceState({}, '', /* ios:cut */ios || !onSite ? /* ios:end */'#'/* ios:cut */ : '/'/* ios:end */);
   else if (!under) history.replaceState(pathId ? { g: pathId } : {}, '');
-  /* ios:cut */
-  // Only in Android browsers: never inside the app, even on a WebView too old for the bridge.
-  $('getApp').hidden = !!app || !onSite || !/Android/.test(navigator.userAgent);
-  /* ios:end */
   render();
   if (pathId) openFromLink(pathId, overHome);
   if (pathCode) openCode(pathCode);

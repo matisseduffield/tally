@@ -70,8 +70,7 @@ icons) and every part of `index.html` between these marks:
 ```
 
 The marks are comments, so the website and the Android app are not changed by them. Marked today:
-the updater and its card, the Android app's background check and Back key, the link to the Android
-app, the install hint and home-screen tags, the website's addresses (`/g/<id>`, the old server), its
+the updater and its card, the Android app's background check and Back key, the install hint and home-screen tags, the website's addresses (`/g/<id>`, the old server), its
 version stamp and `lib.js` check, its own ways to share and save a file, keeping two tabs in step,
 and every test for which edition this is, so the copy has no platform switch in it. `web/lib.js`
 carries no marks, because a test pins it by hash to its version: the script takes its version
