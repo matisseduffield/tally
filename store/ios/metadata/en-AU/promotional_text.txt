@@ -1,0 +1,1 @@
+Add what each person paid. Tally keeps the balances and suggests the payments that settle the group. No accounts: send the group's link or code to the others.

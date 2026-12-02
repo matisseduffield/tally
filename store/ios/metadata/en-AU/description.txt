@@ -1,0 +1,20 @@
+Tally keeps track of shared costs and works out who owes whom.
+
+Start a group for a trip, a house or a dinner, then send its link or a four-letter code. There are no accounts. Anyone with the link or the code can open the group and add to it.
+
+- Split equally, by amounts, by percentages or by shares, with a usual split you can set for the group
+- Paid by one person or by several
+- Expenses in another currency are converted to the group's currency when added
+- Repeating expenses, weekly or monthly
+- Settle up suggests a short list of payments that clears every balance
+- Ask sends someone what they owe, through the share sheet
+- Search by name, note, person or amount
+- Undo after adding, changing or deleting
+- Export a group as CSV text
+- Works without a connection. Changes sync when it returns
+
+Groups are kept on Tally's server so that everyone sees the same numbers. Anyone who has a group's link or code can see, change and delete that group, so share them with care. Deleting a group for everyone takes 14 days, and anyone with the link can undo it until then.
+
+Tally records who owes what. It does not move money.
+
+No ads. No tracking.

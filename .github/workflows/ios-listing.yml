@@ -1,0 +1,60 @@
+# Tally's App Store listing: looks at what App Store Connect holds, sends the words kept
+# in store/ios (and screenshots, if any are put there), or sends them and submits for
+# review. The review- modes look at, and act on, a submission App Review sent back.
+# Run by hand. Uses three of the iPhone release's secrets: ASC_KEY_ID, ASC_ISSUER_ID
+# and ASC_KEY_P8.
+name: iOS listing
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "look: print what App Store Connect holds. send: upload the words (and screenshots, if store/ios has any). submit: send, attach the newest build and submit for review. review-look: print the review submissions and App Review's messages."
+        type: choice
+        options: [look, send, submit, review-look, review-cancel, review-build, review-resubmit]
+        default: look
+      version:
+        description: "The version the listing is for (send and submit), exactly as look prints it"
+        type: string
+        default: ""
+      build:
+        description: "The build number to attach (review-build and review-resubmit)"
+        type: string
+        default: ""
+env:
+  BUNDLE: com.matisseduffield.tally
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+      - name: Look
+        if: inputs.mode == 'look'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: ruby store/ios/look.rb
+      - name: Send
+        if: inputs.mode == 'send' || inputs.mode == 'submit'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ inputs.version }}
+        run: ruby store/ios/send.rb
+      - name: Review
+        if: startsWith(inputs.mode, 'review-')
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          MODE: ${{ inputs.mode }}
+          BUILD: ${{ inputs.build }}
+        run: STEP="${MODE#review-}" ruby store/ios/resubmit.rb
