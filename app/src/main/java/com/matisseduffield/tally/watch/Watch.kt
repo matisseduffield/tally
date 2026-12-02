@@ -115,7 +115,7 @@ object Watch {
         )
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tally)
-            .setColor(context.getColor(R.color.icon_bg))
+            .setColor(context.getColor(R.color.notify_tint))
             .setContentTitle(group.name)
             .setContentIntent(open)
             .setAutoCancel(true)

@@ -1,5 +1,8 @@
 <resources>
     <!-- Match the page background token in web/index.html so there is no flash before the page paints. -->
     <color name="page_bg">#F0F1F3</color>
-    <color name="icon_bg">#1F6F54</color>
+    <!-- The emerald ground of the launcher icon, and of its circle on the launch screen. -->
+    <color name="icon_bg">#0E4233</color>
+    <!-- The green that tints a notification's small icon and app name. It was the icon's ground once. -->
+    <color name="notify_tint">#1F6F54</color>
 </resources>

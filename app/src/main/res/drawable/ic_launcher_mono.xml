@@ -1,0 +1,36 @@
+<!-- The receipt cut between two people, in one colour for themed icons: the small drawing, its two lines cut out. Same place and size as the launcher drawing (the 1024 square on the middle 72 dp). Made by design-reference/icon-refresh/ship_three.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125">
+        <group
+            android:rotation="-6"
+            android:pivotX="512"
+            android:pivotY="512">
+            <group
+                android:translateX="-24"
+                android:translateY="-26">
+                <clip-path android:pathData="M0,0H1024V307.2L0,716.8Z" />
+                <path
+                    android:pathData="M346,190H678Q708,190 708,220V806L610,744L512,806L414,744L316,806V220Q316,190 346,190ZM408,296H616A36,36 0 0 1 652,332V332A36,36 0 0 1 616,368H408A36,36 0 0 1 372,332V332A36,36 0 0 1 408,296Z"
+                    android:fillColor="#FFFFFF"
+                    android:fillType="evenOdd" />
+            </group>
+            <group
+                android:translateX="24"
+                android:translateY="26">
+                <clip-path android:pathData="M0,716.8L1024,307.2V1024H0Z" />
+                <path
+                    android:pathData="M346,190H678Q708,190 708,220V806L610,744L512,806L414,744L316,806V220Q316,190 346,190ZM412,596H612A40,40 0 0 1 652,636V636A40,40 0 0 1 612,676H412A40,40 0 0 1 372,636V636A40,40 0 0 1 412,596Z"
+                    android:fillColor="#FFFFFF"
+                    android:fillType="evenOdd" />
+            </group>
+        </group>
+    </group>
+</vector>
