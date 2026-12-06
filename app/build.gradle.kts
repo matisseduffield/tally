@@ -61,7 +61,7 @@ android {
 
     // Two distribution channels: "github" self-updates from the public releases
     // repo; "play" ships without the self-updater (Play policy forbids apps
-    // updating themselves) and updates through the store instead.
+    // updating themselves) and uses Google Play's own update prompt instead.
     flavorDimensions += "dist"
     productFlavors {
         create("github") {
@@ -90,4 +90,6 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
+    // Play builds: Google Play's own update prompt.
+    "playImplementation"(libs.play.app.update)
 }

@@ -801,11 +801,6 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
 .update-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); color: var(--ink); }
 .update-title { font-size: 1.06rem; font-weight: 500; line-height: 1.3; }
 .update-sub { font-size: .86rem; color: var(--muted); }
-.update-new { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
-.update-new .field-label { font-size: .9rem; }
-.update-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .95rem; line-height: 1.4; }
-.update-notes li { position: relative; padding-left: 16px; }
-.update-notes li::before { content: ""; position: absolute; left: 3px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
 .update-msg { font-size: .9rem; color: var(--muted); }
 .update-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .update-progress { display: flex; align-items: center; gap: 12px; min-height: 46px; }
@@ -877,7 +872,6 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
         <p class="update-sub" id="updateSub"></p>
       </div>
     </div>
-    <div class="update-new" id="updateNew"><p class="field-label">What's new</p><ul class="update-notes" id="updateNotes"></ul></div>
     <p class="update-msg" id="updateMsg" hidden></p>
     <div class="update-progress" id="updateProgress" hidden>
       <div class="update-track"><span id="updateBar"></span></div>
@@ -4013,9 +4007,6 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     if (m.state === 'available') {
       updateVersion = m.version || updateVersion;
       updateSize = m.size > 0 ? m.size : updateSize;
-      const notes = Array.isArray(m.notes) ? m.notes.filter(n => typeof n === 'string' && n).slice(0, 5) : [];
-      $('updateNotes').replaceChildren(...notes.map(n => { const li = document.createElement('li'); li.textContent = n; return li; }));
-      show('updateNew', notes.length > 0);
     }
     const view = {
       available: { title: 'Update available', msg: '', actions: true, progress: false, go: 'Update' },

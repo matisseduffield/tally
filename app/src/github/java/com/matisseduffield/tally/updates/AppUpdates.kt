@@ -10,7 +10,6 @@ import androidx.webkit.WebViewFeature
 import com.matisseduffield.tally.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -86,8 +85,7 @@ class AppUpdates(
                 .put("type", "update")
                 .put("state", "available")
                 .put("version", info.versionName)
-                .put("size", info.sizeBytes)
-                .put("notes", JSONArray(info.notes)),
+                .put("size", info.sizeBytes),
         )
     }
 
