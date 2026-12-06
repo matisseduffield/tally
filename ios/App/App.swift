@@ -26,6 +26,7 @@ enum App {
     private static var holding = UIBackgroundTaskIdentifier.invalid
 
     static func launched() {
+        StoreUpdate.watch()
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             // Straight away: the time iOS allows has to be asked for before this returns.
             MainActor.assumeIsolated { hold() }
