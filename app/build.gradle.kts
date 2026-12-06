@@ -92,4 +92,6 @@ dependencies {
     implementation(libs.androidx.webkit)
     // Play builds: Google Play's own update prompt.
     "playImplementation"(libs.play.app.update)
+    // Play's update library asks for an old Fragment, which breaks activity results.
+    "playImplementation"(libs.androidx.fragment)
 }
