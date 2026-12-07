@@ -54,7 +54,13 @@ object Watch {
         val arr = JSONArray(list.map {
             JSONObject().put("id", it.id).put("me", it.me).put("name", it.name).put("seen", it.seen).put("etag", it.etag ?: "").put("warned", it.warned)
         })
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("groups", arr.toString()) }
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val ids = list.map { it.id }.toSet()
+        prefs.edit {
+            putString("groups", arr.toString())
+            // Lines kept for a group no longer on the phone go with it.
+            prefs.all.keys.filter { it.startsWith(LINES) && it.removePrefix(LINES) !in ids }.forEach { remove(it) }
+        }
         schedule(context, list.isNotEmpty())
     }
 
@@ -79,6 +85,8 @@ object Watch {
     }
 
     private val ID = Regex("[A-Za-z0-9_-]{22}")
+    private const val LINES = "lines."
+    private const val KEEP_LINES = 50
 
     fun notificationsOn(context: Context) = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
@@ -98,10 +106,25 @@ object Watch {
         }
     }
 
-    /** One notification per group, replaced as more changes come in. */
-    fun notify(context: Context, group: Group, lines: List<String>) {
-        if (lines.isEmpty()) return
+    /**
+     * One notification per group. While it is still showing, new changes are
+     * added to the ones already in it, so nothing unread drops out; once it has
+     * been opened or swiped away, the next one starts afresh.
+     */
+    fun notify(context: Context, group: Group, fresh: List<String>) {
+        if (fresh.isEmpty()) return
         val nm = context.getSystemService(NotificationManager::class.java)
+        val tag = group.id.hashCode()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val showing = runCatching { nm.activeNotifications.any { it.id == tag } }.getOrDefault(false)
+        val before = if (showing) {
+            runCatching {
+                val arr = JSONArray(prefs.getString(LINES + group.id, "[]"))
+                (0 until arr.length()).map { arr.getString(it) }
+            }.getOrDefault(emptyList())
+        } else emptyList()
+        val lines = (before + fresh).takeLast(KEEP_LINES)
+        prefs.edit { putString(LINES + group.id, JSONArray(lines).toString()) }
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.watch_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
@@ -123,10 +146,11 @@ object Watch {
             builder.setContentText(lines[0]).setStyle(NotificationCompat.BigTextStyle().bigText(lines[0]))
         } else {
             val style = NotificationCompat.InboxStyle()
-            lines.take(6).forEach { style.addLine(it) }
-            if (lines.size > 6) style.setSummaryText("+${lines.size - 6} more")
+            // The newest six, oldest of them first; the rest are counted.
+            lines.takeLast(6).forEach { style.addLine(it) }
+            if (lines.size > 6) style.setSummaryText("+${lines.size - 6} earlier")
             builder.setContentText("${lines.size} changes").setNumber(lines.size).setStyle(style)
         }
-        runCatching { nm.notify(group.id.hashCode(), builder.build()) }
+        runCatching { nm.notify(tag, builder.build()) }
     }
 }

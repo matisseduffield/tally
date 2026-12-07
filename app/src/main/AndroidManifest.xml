@@ -47,6 +47,18 @@
             </intent-filter>
         </activity>
 
+        <!-- A spreadsheet exported from a group goes to the share sheet as a
+             file in the app's cache, readable only by the app it's sent to. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <service
             android:name=".watch.WatchJob"
             android:exported="false"

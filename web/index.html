@@ -997,6 +997,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     <div class="blk" id="whoField" hidden>
       <div class="cell"><input class="row-in" id="whoNew" aria-label="Your name, if you're not listed" placeholder="Not listed? Add your name" maxlength="40" autocomplete="given-name" enterkeyhint="done"><button class="link add-go" type="button" id="whoAdd">Add</button></div>
     </div>
+    <span class="hint bad" id="whoHint" role="status"></span>
     <p class="terms">By making or joining a group you agree to the <a href="https://teloone.au/apps/tally/terms/" rel="noreferrer">terms</a>.</p>
   </div>
 </dialog>
@@ -1335,6 +1336,8 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   const saveIds = () => store.set('groups', groupIds);
 
   const live = g => g.members.filter(m => !m.removed);
+  // Two names that read as the same person: case, accents and spacing aside.
+  const sameName = (a, b) => { const k = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase(); return !!k(a) && k(a) === k(b); };
   const memberName = (g, id) => (id === g.me ? 'You' : ((g.members.find(m => m.id === id) || {}).name || 'Someone'));
   // A person's picture is a small square JPEG, kept as base64; anything else is shown as no picture.
   const PHOTO_PX = 96, PHOTO_MAX = 12000;
@@ -1472,10 +1475,11 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
         // and reload the server's copy so the screen shows what was kept.
         if (sending.length > 1) g.oneByOne = true;
         else {
+          const why = (await res.clone().json().catch(() => ({}))).error;
           g.pending = g.pending.slice(1);
           g.etag = null;
           if (!g.pending.length) setTimeout(() => sync(id), 0);
-          toast('One change couldn’t be saved and was undone');
+          toast(refusedText(res.status, why, sending[0]));
         }
         saveGroup(g);
         return;
@@ -1502,7 +1506,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
         // Reload the server's copy, so the screen shows what was kept.
         g.etag = null;
         if (!g.pending.length) setTimeout(() => sync(id), 0);
-        if (refused.length) toast('One change couldn’t be saved and was undone');
+        if (refused.length) toast(refused.length === 1 ? 'Someone else changed that first, so your change was undone' : 'Someone else changed those first, so your changes were undone');
       }
       saveGroup(g);
       render();
@@ -1526,6 +1530,14 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     }
   }
   const retries = new Map(), retryTimers = new Map();
+  // Why the server turned a change away, in words, from its answer (see worker.js).
+  function refusedText(status, why, op) {
+    if (why === 'Too many people') return 'A group can have up to 100 people, so that person wasn’t added';
+    if (why === 'This group is full') return 'This group is full, so that change wasn’t saved. Start a new group to carry on';
+    if (status === 413) return 'That change was too big to save, so it was undone';
+    if (op && op.type === 'member') return 'That change to a person couldn’t be saved and was undone';
+    return 'One change couldn’t be saved and was undone';
+  }
   async function derivedId(text) {
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
     let s = '';
@@ -2516,7 +2528,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   }
   function addOther() {
     const n = $('newOther').value.trim();
-    if (n && !newOthers.includes(n)) newOthers.push(n);
+    if (n && !newOthers.some(o => sameName(o, n)) && !sameName($('newMe').value, n)) newOthers.push(n);
     $('newOther').value = '';
     renderNewOthers();
     $('newOther').focus();
@@ -2677,6 +2689,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     $('joinLinkField').hidden = who;
     $('whoField').hidden = $('whoLabel').hidden = $('whoChips').hidden = $('whoIntro').hidden = !who;
     if (!who) $('whoPeek').hidden = true;
+    $('whoHint').textContent = '';
     $('joinDlg').classList.toggle('inviting', who);
     if (who) $('joinHint').textContent = '';
   }
@@ -2745,6 +2758,8 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
         say.append(t); $('whoPeek').append(say);
       }
       $('whoNew').value = store.get('myName') || '';
+      $('whoHint').textContent = '';
+      whoTwin = '';
       $('whoChips').replaceChildren(...live.map(m => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -2770,11 +2785,23 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     if (!c || !joining) return;
     finishJoin(c.dataset.member, null);
   });
+  // A name that's already in the group is most likely that person: they're asked to tap it,
+  // and a second Add joins as someone new, so two people really called Sam can both join.
+  let whoTwin = '';
   function addMe() {
     const name = $('whoNew').value.trim();
     if (!name || !joining) return $('whoNew').focus();
+    const twin = joining.state.members.find(m => !m.removed && sameName(m.name, name));
+    if (twin && !sameName(whoTwin, name)) {
+      whoTwin = name;
+      $('whoHint').textContent = `${twin.name} is already in this group. If that’s you, tap ${twin.name} above. To join as someone new, tap Add again.`;
+      const chip = $('whoChips').querySelector(`[data-member="${CSS.escape(twin.id)}"]`);
+      if (chip) chip.focus();
+      return;
+    }
     finishJoin(L.newId(), name);
   }
+  $('whoNew').addEventListener('input', () => { whoTwin = ''; $('whoHint').textContent = ''; });
   $('whoAdd').addEventListener('click', addMe);
   $('whoNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMe(); } });
   function finishJoin(meId, newName) {
@@ -2911,15 +2938,16 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   // Several payers: member -> amount (expense currency) for those who put something in.
   function draftPaid() {
     const out = {};
-    for (const [id, v] of Object.entries(draft.paid)) { const n = L.parseNumber(v || '', GROUP_SEP, L.fractionDigits(draft.currency) === 0); if (n > 0) out[id] = n; }
+    for (const [id, v] of Object.entries(draft.paid)) { const n = L.evaluate(v || '', GROUP_SEP, L.fractionDigits(draft.currency) === 0); if (n > 0) out[id] = n; }
     return out;
   }
   function draftParts(g, amount) {
     const parts = {};
     for (const m of splitMembers(g)) {
       if (draft.mode === 'equal') { if (draft.included.has(m.id)) parts[m.id] = 1; continue; }
-      const v = L.parseNumber(draft.values[m.id] || '', GROUP_SEP, draft.mode === 'exact' && L.fractionDigits(draft.currency) === 0);
-      if (v > 0) parts[m.id] = v;
+      // Sums work here as in the amount itself ("12*3").
+      const v = L.evaluate(draft.values[m.id] || '', GROUP_SEP, draft.mode === 'exact' && L.fractionDigits(draft.currency) === 0);
+      if (v > 0) parts[m.id] = Math.round(v * 1e8) / 1e8;
     }
     return parts;
   }
@@ -3029,8 +3057,9 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     const show = draft.mode !== 'equal' && (draft.mode !== 'exact' || draft.currency !== code);
     const total = show && amount > 0 && Number.isFinite(rate) ? L.toMinor(amount * rate, code) : 0;
     const sum = Object.values(parts).reduce((s, v) => s + v, 0);
-    // Amounts and % only spread the total once they add up; shares always do.
-    const whole = draft.mode === 'shares' || (draft.mode === 'percent' ? Math.abs(sum - 100) <= 0.001 : Math.abs(sum - amount) <= 0.005);
+    // Amounts and % only spread the total once they add up (as closely as Save asks:
+    // 33.33 × 3 is whole), and then exactly as the saved split will; shares always do.
+    const whole = draft.mode === 'shares' || (draft.mode === 'percent' ? Math.abs(sum - 100) <= 0.05 : Math.abs(sum - amount) <= 0.005);
     const owed = total && sum > 0 && whole ? L.allocate(total, parts) : {};
     for (const el of $('expSplit').querySelectorAll('[data-part]')) {
       const id = el.dataset.part;
@@ -3624,10 +3653,19 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
       });
     }
   });
+  let setTwin = '';
   function addMember() {
     const g = groups.get(current);
     const name = $('setNew').value.trim();
     if (!name) return $('setNew').focus();
+    // Someone of that name already: a second Add means it really is someone else.
+    const twin = live(g).find(m => sameName(m.name, name));
+    if (twin && !sameName(setTwin, name)) {
+      setTwin = name;
+      toast(`${twin.name} is already in this group. Tap Add again to add another.`);
+      return $('setNew').focus();
+    }
+    setTwin = '';
     saveNames();
     change(g, [{ type: 'member', id: L.newId(), name }]);
     $('setNew').value = '';
@@ -3635,6 +3673,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   }
   $('setAdd').addEventListener('click', addMember);
   $('setNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMember(); } });
+  $('setNew').addEventListener('input', () => { setTwin = ''; });
   $('setCur').addEventListener('click', async () => { const c = await pickCurrency($('setCur').textContent); if (c) showCur($('setCur'), c); });
   // Name and currency are kept however the sheet closes (Done, ×, Back).
   $('setDlg').addEventListener('close', () => {
@@ -3676,7 +3715,8 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     if (!g) return;
     const csv = groupCsv(g);
     const name = `${g.group.name.replace(/[^\w\- ]+/g, '').trim() || 'Tally'}.csv`;
-    /* ios:cut */if (app) /* ios:end */return toApp({ type: 'share', title: name, text: csv });
+    // The apps save it as a .csv file and hand that to the share sheet.
+    /* ios:cut */if (app) /* ios:end */return toApp({ type: 'share', title: name, text: csv, file: name });
     /* ios:cut */
     const file = new File(['\ufeff' + csv], name, { type: 'text/csv' });
     const download = () => {

@@ -147,7 +147,10 @@ final class Shell: UIViewController, WKNavigationDelegate, WKScriptMessageHandle
             ])
             onReady()
         case "share":
-            let sheet = UIActivityViewController(activityItems: [msg["text"] as? String ?? ""], applicationActivities: nil)
+            // An exported spreadsheet goes as a .csv file, so it can be saved to Files or opened in Numbers.
+            let text = msg["text"] as? String ?? ""
+            let item: Any = (msg["file"] as? String).flatMap { Shell.exportFile(named: $0, text: text) } ?? text
+            let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
             // The group's name, for the places that have a subject line.
             if let title = msg["title"] as? String { sheet.setValue(title, forKey: "subject") }
             sheet.popoverPresentationController?.sourceView = view
@@ -158,6 +161,20 @@ final class Shell: UIViewController, WKNavigationDelegate, WKScriptMessageHandle
         default:
             break
         }
+    }
+
+    /// Writes `text` to a .csv in the app's temporary folder (cleared of earlier exports first).
+    private static func exportFile(named name: String, text: String) -> URL? {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " _-"))
+        var base = String(String(name.hasSuffix(".csv") ? name.dropLast(4) : Substring(name)).unicodeScalars.filter { allowed.contains($0) }).trimmingCharacters(in: .whitespaces)
+        if base.isEmpty { base = "Tally" }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("exports", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else { return nil }
+        let file = folder.appendingPathComponent(String(base.prefix(60)) + ".csv")
+        // A byte-order mark, so Excel reads accents and currency signs right.
+        guard (try? ("\u{FEFF}" + text).write(to: file, atomically: true, encoding: .utf8)) != nil else { return nil }
+        return file
     }
 
     // MARK: Leaving the app's page

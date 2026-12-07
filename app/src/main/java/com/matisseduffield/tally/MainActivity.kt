@@ -20,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -33,6 +34,7 @@ import androidx.webkit.WebViewFeature
 import com.matisseduffield.tally.updates.AppUpdates
 import com.matisseduffield.tally.watch.Watch
 import org.json.JSONObject
+import java.io.File
 
 /**
  * Hosts web/index.html (bundled as assets) in a WebView. The asset loader
@@ -287,7 +289,7 @@ class MainActivity : ComponentActivity() {
                     web.postDelayed(pauseLater, left)
                 } else web.pauseTimers()
             }
-            "share" -> runCatching {
+            "share" -> if (msg.has("file")) shareFile(msg) else runCatching {
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_SUBJECT, msg.optString("title"))
@@ -307,6 +309,27 @@ class MainActivity : ComponentActivity() {
             "checkUpdate" -> updates.checkNow()
             "installUpdate" -> updates.installPending()
         }
+    }
+
+    /**
+     * An exported spreadsheet: written to the app's cache as a .csv (the only
+     * folder FileProvider hands out) and shared as a file, not as pasted text.
+     */
+    private fun shareFile(msg: JSONObject) = runCatching {
+        val base = msg.optString("file").removeSuffix(".csv").replace(Regex("[^A-Za-z0-9 _-]"), "").trim().take(60)
+        val folder = File(cacheDir, "exports").apply { mkdirs() }
+        folder.listFiles()?.forEach { it.delete() }
+        val file = File(folder, "${base.ifEmpty { "Tally" }}.csv")
+        // A byte-order mark, so Excel reads accents and currency signs right.
+        file.writeText("\uFEFF" + msg.optString("text"))
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/csv")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, msg.optString("title"))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = android.content.ClipData.newRawUri(file.name, uri)
+        startActivity(Intent.createChooser(send, null))
     }
 
     /** Android 13+ asks before notifying: once, when there's a group to hear about. */
