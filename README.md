@@ -26,7 +26,7 @@ no limits on how many expenses you add, no ads, and any currency.
 - Undo after adding, changing or deleting an expense, payment or person.
 - Settle up: tap a person's balance to settle with them; "Ask" sends a
   reminder through the share sheet. Export a group as CSV from its settings.
-- Android app: self-updating from the public `tally-releases` repo, group links
+- Android app: will come only from Google Play (no APK is published), group links
   open in the app, the share sheet sends a group's link, and a notification
   says when someone else adds, changes or deletes something in your groups
   (a background check about every 30 minutes; unchanged groups cost a 304).
@@ -116,10 +116,9 @@ lib.js's hash so a missed bump fails. The Worker passes `?v=` on to GitHub, so e
 version is cached apart and a new page never gets an old lib.js; the page also
 checks `VERSION` and reloads once if they differ.
 
-CI builds the signed APK and force-pushes it, `latest.json` and `web/` to
-`tally-releases`. Download link: https://tally.teloone.au/app
-(redirects to
-https://raw.githubusercontent.com/matisseduffield/tally-releases/main/Tally.apk).
+CI builds the signed Play bundle (an artifact) and force-pushes `web/` to
+`tally-releases`. No APK is published: the phone apps will come only from the
+stores. https://tally.teloone.au/app now redirects to teloone.au/apps/tally/.
 
 Signing: `tally-release.keystore` + `keystore.properties` (untracked; backups
 in `android-toolchain`, `tally-*.backup`). CI restores them from the repo

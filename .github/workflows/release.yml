@@ -1,10 +1,10 @@
 name: Build & Release APK
 
-# Pushing a v* tag builds a signed APK, attaches it to a release here, and
-# publishes it with latest.json to the public tally-releases repo, which is
-# where installed apps look for updates (this repo is private, so phones
-# can't read its releases). The web app (web/) goes there too: the sync
-# server serves the browser version of Tally from it.
+# Pushing a v* tag builds the signed Play bundle (a workflow artifact, uploaded
+# to Google Play by hand) and publishes the web version to the public
+# tally-releases repo. No APK is published any more: the apps install and update
+# only from Google Play and the App Store. (The name is kept so release
+# scripts that look for it still find it.)
 on:
   push:
     tags: ["v*"]
@@ -54,110 +54,22 @@ jobs:
             echo "VERSION_CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))" >> "$GITHUB_ENV"
           fi
 
-      - name: Build signed APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleGithubRelease :app:lintGithubRelease
-
-      - name: Name the artifact
-        run: |
-          VERSION="${GITHUB_REF_NAME}"
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then VERSION="manual-${GITHUB_SHA::7}"; fi
-          cp app/build/outputs/apk/github/release/app-github-release.apk "Tally-${VERSION}.apk"
-          echo "APK_NAME=Tally-${VERSION}.apk" >> "$GITHUB_ENV"
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: ${{ env.APK_NAME }}
-
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ env.APK_NAME }}
-          generate_release_notes: true
-
-      - name: Publish to tally-releases (what installed apps check)
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          DEPLOY_KEY: ${{ secrets.RELEASES_DEPLOY_KEY }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
-          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key"
-          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-
-          # "What's new" comes from the annotated tag's message: its "- " lines,
-          # or failing that its first line. (Lightweight tags fall back to the
-          # commit message.) The app shows these in its update card.
-          TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" -q .object.sha)
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" -q .object.type)" == "tag" ]]; then
-            MESSAGE=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$TAG_SHA" -q .message)
-          else
-            MESSAGE=$(git log -1 --format=%B)
-          fi
-          NOTES=$(printf '%s\n' "$MESSAGE" | { grep -v -i '^co-authored-by' || true; } | sed -n 's/^- //p' | head -5)
-          if [[ -z "$NOTES" ]]; then NOTES=$(printf '%s\n' "$MESSAGE" | head -1); fi
-
-          RAW="https://raw.githubusercontent.com/matisseduffield/tally-releases/main"
-          mkdir pub && cp "$APK_NAME" pub/ && cp "$APK_NAME" pub/Tally.apk
-          # The page and its files, served to browsers by the sync server.
-          mkdir pub/web && cp -r web/index.html web/lib.js web/oops.js web/pwa.js web/sw.js web/manifest.json web/fonts web/icons pub/web/
-          sed -i "s/__VERSION__/$VERSION_NAME/" pub/web/index.html
-          cd pub
-          SHA=$(sha256sum "$APK_NAME" | cut -d' ' -f1)
-          SIZE=$(stat -c%s "$APK_NAME")
-          printf '%s\n' "$NOTES" | jq -R 'select(length > 0)' | jq -s \
-            --argjson code "$VERSION_CODE" --arg name "$VERSION_NAME" --arg apk "$RAW/$APK_NAME" \
-            --argjson size "$SIZE" --arg sha "$SHA" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{versionCode: $code, versionName: $name, apk: $apk, size: $size, sha256: $sha, publishedAt: $at, notes: .}' \
-            > latest.json
-          cat latest.json
-
-          {
-            echo "# Tally releases"
-            echo
-            echo "Signed Android builds of Tally, a free way to split costs with anyone"
-            echo "(no sign-up, no limits, any currency). Installed copies update themselves"
-            echo "from here. In a browser: https://tally.matisseduffield.workers.dev"
-            echo
-            echo "**[Download Tally $VERSION_NAME]($RAW/Tally.apk)**"
-            echo
-            echo "On your phone: open the link, then open the downloaded file and allow"
-            echo "the install when Android asks. You only do this once; after that the app"
-            echo "offers updates itself."
-            echo
-            echo "## What's new in $VERSION_NAME"
-            echo
-            printf '%s\n' "$NOTES" | sed 's/^/- /'
-          } > README.md
-
-          # One orphan commit, force-pushed, so old APKs don't pile up in history.
-          git init -q -b main
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Tally $VERSION_NAME"
-          git push --force git@github.com:matisseduffield/tally-releases.git main
-
-      # The Play bundle is only ever a workflow artifact: it stays out of the
-      # release above and the public repo. It runs last so a problem with it
-      # can't hold back the APK that installed apps are waiting for.
+      # Android goes out only through Google Play now: no APK is built or
+      # published, and the releases repo no longer has latest.json, so copies
+      # installed from an old APK stop offering updates. The Play bundle is only
+      # ever a workflow artifact (it stays out of the public repo).
       - name: Build signed Play bundle
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:bundlePlayRelease
+        run: ./gradlew :app:bundlePlayRelease :app:lintPlayRelease
 
       - name: Name the Play bundle
         run: |
-          AAB_NAME="${APK_NAME%.apk}.aab"
+          VERSION="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then VERSION="manual-${GITHUB_SHA::7}"; fi
+          AAB_NAME="Tally-${VERSION}.aab"
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "$AAB_NAME"
           echo "AAB_NAME=$AAB_NAME" >> "$GITHUB_ENV"
 
@@ -167,3 +79,43 @@ jobs:
           name: play-aab
           path: ${{ env.AAB_NAME }}
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+
+      - name: Publish to tally-releases
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASES_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
+          # (A key saved from Windows can carry CR line endings, which ssh cannot read.)
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$RUNNER_TEMP/deploy_key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+
+          mkdir pub
+          # The page and its files, served to browsers by the sync server.
+          mkdir pub/web && cp -r web/index.html web/lib.js web/oops.js web/pwa.js web/sw.js web/manifest.json web/fonts web/icons pub/web/
+          sed -i "s/__VERSION__/$VERSION_NAME/" pub/web/index.html
+          cd pub
+          {
+            echo "# Tally"
+            echo
+            echo "The web version of Tally, served to browsers by https://tally.teloone.au"
+            echo
+            echo "The phone apps will come only from the App Store and Google Play."
+          } > README.md
+
+          # One orphan commit, force-pushed: this also takes away the old APKs
+          # and latest.json, so no installed copy can update itself from here.
+          git init -q -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Tally $VERSION_NAME"
+          git push --force git@github.com:matisseduffield/tally-releases.git main
