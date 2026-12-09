@@ -281,7 +281,7 @@ test('the cron leaves running countdowns and other groups alone', async t => {
   assert.equal(row('SELECT COUNT(*) AS n FROM groups').n, 3);
 });
 
-test('with nothing due the cron does one read, and only clears old join codes', async t => {
+test('with nothing due the cron does one read, and only clears old join codes and old error reports', async t => {
   const { env, start, cron } = await setup(t);
   await start();
   const seen = [];
@@ -291,10 +291,11 @@ test('with nothing due the cron does one read, and only clears old join codes', 
   let batches = 0;
   env.DB.batch = stmts => { batches++; return batch(stmts); };
   await cron();
-  assert.equal(seen.length, 3);
-  assert.match(seen[0], /^SELECT 1 FROM pending_deletes/);
-  assert.match(seen[1], /^DELETE FROM codes WHERE expires/);
-  assert.match(seen[2], /^DELETE FROM guesses WHERE since/);
+  assert.equal(seen.length, 4);
+  assert.match(seen[0], /^DELETE FROM oops WHERE last_at/);
+  assert.match(seen[1], /^SELECT 1 FROM pending_deletes/);
+  assert.match(seen[2], /^DELETE FROM codes WHERE expires/);
+  assert.match(seen[3], /^DELETE FROM guesses WHERE since/);
   assert.equal(batches, 1);
 });
 
@@ -857,4 +858,19 @@ test('the app puts back the pictures the server left out, and takes the rest as 
   assert.deepEqual(merged.members, [{ id: ME, name: 'Me', removed: false, photo: mine }, { id: YOU, name: 'You', removed: false, photo: newer }]);
   // The merged copy is just what a phone that asked for everything has.
   assert.deepEqual(merged.members, (await call('GET', `/api/g/${ID}`)).body.members);
+});
+
+test('an error report from the app is kept once, blanked, and counted', async () => {
+  const { env, worker } = { env: { DB: fakeD1() }, worker: await load() };
+  const send = body => worker.fetch(new Request('https://x.test/api/oops', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body) }), env);
+  const r = await send({ message: "TypeError: x is undefined for sam@example.com 0412345678", stack: 'at draw (https://x.test/g/abcdefghij0123456789AB?x=1:10:5)', place: '/g/abcdefghij0123456789AB', platform: 'a', version: '1.2.3' });
+  assert.equal(r.status, 204);
+  await send({ message: 'TypeError: Failed to fetch' });
+  await send('not json');
+  const rows = env.DB.raw.prepare('SELECT * FROM oops').all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].message, 'TypeError: x is undefined for ~@~ #');
+  assert.equal(rows[0].place, '/g/~');
+  assert.equal(rows[0].stack, 'at draw (/g/~:10:5)');
+  assert.deepEqual([rows[0].side, rows[0].platform, rows[0].version, rows[0].count], ['app', 'android', '1.2.3', 1]);
 });
