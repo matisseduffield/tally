@@ -22,14 +22,15 @@
       .replace(/[\w-]{12,}/g, function (w) { return /\d/.test(w) ? '~' : w; })   // ids, tokens
       .slice(0, n);
   }
+  function quotes(s) { return s.replace(/(["'`])([^"'`\n]{25,}|[^"'`\n]*\s[^"'`\n]*)\1/g, '$1~$1'); }   // quoted text: maybe typed
   function send(message, stack) {
     message = String(message || '').slice(0, 500);
     if (!message || NOISE.test(message) || sent >= 5 || seen[message]) return;
     seen[message] = 1; sent++;
     var v = ''; try { v = localStorage.getItem('oops.v') || ''; } catch (e) {}
     var body = JSON.stringify({
-      message: clean(message, 300).replace(/\d{5,}/g, '#').replace(/(["'`])([^"'`]{25,}|[^"'`]*\s[^"'`]*)\1/g, '$1~$1'),
-      stack: clean(stack, 800).replace(/(^|[^:\d])\d{5,}/g, '$1#'), place: clean(page, 80), platform: where, version: v.slice(0, 20)
+      message: quotes(clean(message, 300).replace(/\d{5,}/g, '#')),
+      stack: quotes(clean(stack, 800).replace(/(^|[^:\d])\d{5,}/g, '$1#')), place: clean(page, 80), platform: where, version: v.slice(0, 20)
     });
     try { fetch(to, { method: 'POST', body: body, mode: 'no-cors', keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(function () {}); } catch (e) {}
   }

@@ -585,15 +585,18 @@ function oopsClean(s, n) {
     .slice(0, n);
 }
 
+// Quoted text in a message (or the message at the top of a stack) can be what someone typed: blanked.
+const oopsQuotes = s => s.replace(/(["'`])([^"'`\n]{25,}|[^"'`\n]*\s[^"'`\n]*)\1/g, '$1~$1');
+
 // Keep one error: side is 'app' or 'server'. Never throws.
 async function oopsKeep(env, side, r) {
   try {
     if (!env.DB) return;
-    const message = oopsClean(r.message, 300).replace(/\d{5,}/g, '#');
+    const message = oopsQuotes(oopsClean(r.message, 300).replace(/\d{5,}/g, '#'));
     if (!message || OOPS_NOISE.test(message)) return;
     const row = {
       side, message,
-      stack: oopsClean(r.stack, 800).replace(/(^|[^:\d])\d{5,}/g, '$1#'),
+      stack: oopsQuotes(oopsClean(r.stack, 800).replace(/(^|[^:\d])\d{5,}/g, '$1#')),
       place: oopsClean(r.place, 80),
       platform: { i: 'ios', a: 'android', w: 'web', server: 'server' }[r.platform] || 'web',
       version: String(r.version || '').replace(/[^\w.-]/g, '').slice(0, 20),
@@ -605,19 +608,18 @@ async function oopsKeep(env, side, r) {
     const k = oopsState.keys.get(key) || { at: 0, n: 0 };
     k.n++;
     oopsState.keys.set(key, k);
+    if (oopsState.keys.size > 500) { oopsState.keys.clear(); oopsState.keys.set(key, k); }
     if (now - k.at < OOPS_EVERY) return;
     if (oopsState.hour !== hour) { oopsState.hour = hour; oopsState.writes = 0; }
     if (oopsState.writes >= OOPS_HOURLY) return;
-    if (oopsState.keys.size > 500) oopsState.keys.clear();
     oopsState.writes++;
     const n = k.n;
     k.at = now; k.n = 0;
     await env.DB.prepare(
       'INSERT INTO oops (key, side, platform, version, place, message, stack, count, first_at, last_at) ' +
-      'SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9 WHERE ?10 OR (SELECT COUNT(*) FROM oops) < ?11 ' +
+      'SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9 WHERE EXISTS (SELECT 1 FROM oops WHERE key = ?1) OR (SELECT COUNT(*) FROM oops) < ?10 ' +
       'ON CONFLICT(key) DO UPDATE SET count = count + excluded.count, last_at = excluded.last_at')
-      .bind(key, side, row.platform, row.version, row.place, row.message, row.stack, n, now, k.known ? 1 : 0, OOPS_ROWS).run();
-    k.known = true;
+      .bind(key, side, row.platform, row.version, row.place, row.message, row.stack, n, now, OOPS_ROWS).run();
   } catch (e) { /* reporting must never break the app */ }
 }
 
