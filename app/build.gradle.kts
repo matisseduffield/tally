@@ -59,14 +59,14 @@ android {
         }
     }
 
-    // Two distribution channels: "github" self-updates from the public releases
-    // repo; "play" ships without the self-updater (Play policy forbids apps
-    // updating themselves) and updates through the store instead.
+    // Two builds of the same app. Updates come only from the stores: "play"
+    // (Google Play) asks Play for a newer version and opens the Play page;
+    // "github" is no longer published and never updates itself.
     flavorDimensions += "dist"
     productFlavors {
         create("github") {
             dimension = "dist"
-            buildConfigField("boolean", "SELF_UPDATER", "true")
+            buildConfigField("boolean", "SELF_UPDATER", "false")
         }
         create("play") {
             dimension = "dist"
@@ -90,4 +90,8 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
+    // Play builds: asks Google Play whether a newer version is out (the prompt then opens the Play page).
+    "playImplementation"(libs.play.app.update)
+    // Play's update library asks for an old Fragment, which breaks activity results.
+    "playImplementation"(libs.androidx.fragment)
 }

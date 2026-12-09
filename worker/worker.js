@@ -17,7 +17,7 @@
 //   GET  /api/code/:code  the group a join code leads to: { id }
 //   GET  /, /g/:id, /j/:code, ...   the web app, served from the public tally-releases
 //                         repo, where every release publishes it
-//   GET  /app             the latest Android app (a redirect to the APK)
+//   GET  /app             Tally's page at teloone.au (the phone apps will come only from the stores)
 //   POST /api/oops        an error report from the app (see "Error reports" at the end)
 //   scheduled             the daily Cron Trigger: purge what has run out
 //
@@ -49,7 +49,8 @@
 // Deployed by hand from this file (see README); schema in schema.sql.
 
 const WEB = 'https://raw.githubusercontent.com/matisseduffield/tally-releases/main/web/';
-const APK = 'https://raw.githubusercontent.com/matisseduffield/tally-releases/main/Tally.apk';
+// No app file is published: old links to /app go to Tally's page, which shows the stores.
+const APP_PAGE = 'https://teloone.au/apps/tally/';
 const ID = /^[A-Za-z0-9_-]{22}$/;
 const CODE = /^[A-Z]{3,5}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -123,7 +124,7 @@ export default {
       }
       const code = url.pathname.match(/^\/api\/code\/([^/]+)$/);
       if (code) return request.method === 'GET' ? await findCode(env, code[1], request) : fail(405, 'Method not allowed');
-      if (url.pathname === '/app') return new Response(null, { status: 302, headers: { Location: APK, 'Cache-Control': 'no-store', ...PRIVATE } });
+      if (url.pathname === '/app') return new Response(null, { status: 302, headers: { Location: APP_PAGE, 'Cache-Control': 'no-store', ...PRIVATE } });
       if (url.pathname === '/.well-known/apple-app-site-association') return json(APPLE_LINKS, 200, { 'Cache-Control': 'public, max-age=3600' });
       if (url.pathname === '/.well-known/assetlinks.json') return json(ASSET_LINKS, 200, { 'Cache-Control': 'public, max-age=3600' });
       if (request.method === 'GET') return await serveWeb(url.pathname, url.search);
