@@ -39,6 +39,7 @@ export const OUT = path.join(ROOT, 'ios', 'bundle', 'web');
 export const KEEP = [
   'index.html',
   'lib.js',
+  'oops.js',                        // error reports, to the server
   'fonts/OFL.txt',
   'fonts/hanken-grotesk-latin.woff2',
   'fonts/hanken-grotesk-latin-ext.woff2',

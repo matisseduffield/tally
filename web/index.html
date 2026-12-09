@@ -6,6 +6,7 @@
 <!-- A group link is /g/<id> and a join code's is /j/<code>, but the files sit at the top: without this, lib.js and the fonts would be looked for under /g/. -->
 <script>if (/^\/[gj]\//.test(location.pathname)) document.write('<base href="/">');</script>
 <!-- ios:end -->
+<script src="oops.js" data-to="https://tally.teloone.au/api/oops"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <!-- ios:cut -->
@@ -3981,6 +3982,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   /* ios:cut */
   // The website's copy is stamped with its version when it is published.
   const WEB_VERSION = '__VERSION__';
+  if (!WEB_VERSION.startsWith('__')) try { localStorage.setItem('oops.v', WEB_VERSION); } catch (x) {}
   /* ios:end */
   function showVersion() {
     const v = appVersion/* ios:cut */ || (WEB_VERSION.startsWith('__') ? '' : WEB_VERSION)/* ios:end */;
@@ -4042,6 +4044,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
       try { m = JSON.parse(e.data); } catch { return; }
       if (m.type === 'info') {
         appVersion = m.version;
+        try { localStorage.setItem('oops.v', appVersion); } catch (x) {}   // for error reports (oops.js)
         /* ios:cut */
         selfUpdates = m.updates === true;
         /* ios:end */

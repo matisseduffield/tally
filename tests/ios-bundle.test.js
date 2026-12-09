@@ -79,7 +79,7 @@ test('the page in it is whole: tags closed, files there, every element the scrip
   assert.match(html, /^<!doctype html>/);
   assert.match(html, /<\/script>\s*<\/body>\s*<\/html>\s*$/);
   const { scripts, markup, local } = pageParts(html);
-  assert.deepEqual(local.sort(), ['fonts/hanken-grotesk-latin-ext.woff2', 'fonts/hanken-grotesk-latin.woff2', 'icons/icon-192.png', 'lib.js']);
+  assert.deepEqual(local.sort(), ['fonts/hanken-grotesk-latin-ext.woff2', 'fonts/hanken-grotesk-latin.woff2', 'icons/icon-192.png', 'lib.js', 'oops.js']);
   const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   const written = [...scripts[0].matchAll(/\bid="([^"$]+)"/g)].map(m => m[1]);
@@ -143,7 +143,7 @@ test('the iPhone project and both workflows bundle the copy, made first', () => 
   assert.match(read(ROOT, '.gitignore'), /^ios\/bundle\/\r?$/m);
   // The Android app still takes web/ as it is, and a release still publishes it whole.
   assert.match(read(ROOT, 'app/build.gradle.kts'), /assets\.srcDirs\("\.\.\/web"\)/);
-  assert.match(read(ROOT, '.github/workflows/release.yml'), /cp -r web\/index\.html web\/lib\.js web\/pwa\.js web\/sw\.js web\/manifest\.json/);
+  assert.match(read(ROOT, '.github/workflows/release.yml'), /cp -r web\/index\.html web\/lib\.js web\/oops\.js web\/pwa\.js web\/sw\.js web\/manifest\.json/);
 });
 
 test('a cut takes its own lines with it, or only its part of a line', async () => {

@@ -8,7 +8,7 @@ const CACHE = 'tally-2';
 const SLOW_MS = 3000;
 const at = file => new URL(file, location).href;
 const INDEX = at('index.html');
-const FILES = ['index.html', 'lib.js', 'pwa.js', 'fonts/hanken-grotesk-latin.woff2', 'fonts/hanken-grotesk-latin-ext.woff2'].map(at);
+const FILES = ['index.html', 'lib.js', 'oops.js', 'pwa.js', 'fonts/hanken-grotesk-latin.woff2', 'fonts/hanken-grotesk-latin-ext.woff2'].map(at);
 const FONTS = FILES.filter(file => file.endsWith('.woff2'));
 
 // Keeps a page and the exact files it names (lib.js?v=N), each under its full
