@@ -23,7 +23,8 @@ class AppUpdates(private val activity: ComponentActivity, send: (JSONObject) -> 
         const val SNOOZE_MS = 3 * 24 * 60 * 60 * 1000L
     }
 
-    private val prefs = activity.getSharedPreferences("updates", Context.MODE_PRIVATE)
+    // Lazy: this is made while MainActivity is still being built, before it has a Context.
+    private val prefs by lazy { activity.getSharedPreferences("updates", Context.MODE_PRIVATE) }
     private var lastCheck = 0L
     private var promptOpen = false
 
