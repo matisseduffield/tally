@@ -276,20 +276,8 @@ button.row:active { background: var(--key); }
 .row-amt small { display: block; font-size: .8rem; color: var(--muted); }
 .muted { color: var(--muted); }
 
-/* Activity: who the money went from and to. The arrow points the way the
-   money went (payer to whoever it was for); its colour is what it means for
-   you: red you owe, green you're owed, ink for payments you made or got. */
-.flow { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; font-size: .86rem; color: var(--muted); white-space: nowrap; }
-.flow > span { flex: none; }
-/* Short of room (a long name, larger text) a name goes on to the next line and
-   wraps there rather than being cut short */
-.flow .who-a, .flow .who-b { white-space: normal; overflow-wrap: break-word; color: var(--ink); }
-.flow .who-a { max-width: 45%; }
-.flow .who-b { flex: 0 1 auto; min-width: 0; }
-/* Short of room, the original amount goes on to the next line too */
-.flow .tail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.flow svg { flex: none; display: block; }
-.flow .ink { color: var(--ink); }
+/* Activity: who paid, in one plain line */
+.flow { grid-column: 1; min-width: 0; font-size: .86rem; color: var(--muted); overflow-wrap: break-word; }
 
 /* An activity row opened in place: how it was split, notes, who added it */
 .det { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--pad) 16px; font-size: .9rem; }
@@ -383,15 +371,13 @@ body.first { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .pick small { display: block; font-size: .95rem; color: var(--muted); }
 /* A person: their picture in a round, or the first letter of their name on grey */
 .face { flex: none; display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; background: var(--card-key); font-size: .86rem; font-weight: 500; line-height: 1; color: var(--ink); }
+.face.blank { color: var(--muted); }
 .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* Several in a row overlap, each ringed in the card's colour */
-.faces { display: flex; }
-.faces .face { box-shadow: 0 0 0 2px var(--surface); }
-.faces .face + .face { margin-left: -9px; }
 /* Home: each group is a card of its own. Its name and the latest thing in it at the left;
    at the right the people in it, and where you stand under them, in words as well as colour. */
 #groupList { gap: 10px; background: none; border-radius: 0; overflow: visible; }
-.group-row { display: flex; align-items: center; gap: 12px; min-height: 84px; padding: 14px var(--pad); background: var(--surface); border-radius: 24px; }
+.group-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 14px var(--pad); background: var(--surface); border-radius: 24px; }
 .group-row::before { content: none; }
 .group-row .g-main { flex: 1; display: grid; gap: 2px; min-width: 0; }
 /* The right side takes half the card at most. A balance too long for that loses words (fitAmts) and, with none left, takes what its figure needs */
@@ -555,6 +541,9 @@ a.link { text-decoration: none; }
 .sheet-body.foot > .link { align-self: center; }
 .sheet-body.foot > .btn[hidden] + .link { margin-top: auto; }
 #invCode { margin-bottom: 6px; }
+.sheet-body.foot > .inv-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding-bottom: 8vh; text-align: center; }
+.inv-name { font-size: 1.25rem; color: var(--ink); }
+.inv-mid + .btn-primary { margin-top: 0; }
 .del-name { margin: 6px var(--pad) 0; font-size: 1.75rem; font-weight: 400; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .del-text { margin: 0 var(--pad) 18px; font-size: 1rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--pad); }
@@ -963,8 +952,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     <h2 id="invTitle">Invite</h2>
   </div>
   <div class="sheet-body foot">
-    <div id="invCode"></div>
-    <span class="hint" id="invHint" role="status"></span>
+    <div class="inv-mid"><span class="inv-name" id="invName"></span><div id="invCode"></div><span class="hint" id="invHint" role="status"></span></div>
     <button class="btn btn-primary" type="button" id="invShare">Share code</button>
     <button class="link" type="button" id="invLink">Share the link instead</button>
   </div>
@@ -1114,7 +1102,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
       <input type="file" id="facePick" accept="image/*" hidden tabindex="-1" aria-hidden="true">
       <div class="cell"><input class="row-in" id="setNew" aria-label="Add someone" placeholder="Add someone" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="link add-go" type="button" id="setAdd">Add</button></div>
     </div>
-    <span class="hint">Anyone with the link or the code can see, change and delete this group.</span>
+    <span class="hint">Anyone with the code can edit this group.</span>
     <div class="blk">
       <button class="cell go" type="button" id="setExport">Export CSV</button>
       <a class="cell go" id="setReport" href="mailto:support@teloone.au?subject=Report%20a%20Tally%20group&amp;body=Paste%20the%20group%E2%80%99s%20link%20here%2C%20and%20tell%20us%20what%E2%80%99s%20wrong%3A%0A%0A"><span class="row-k">Report a problem</span></a>
@@ -1337,7 +1325,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   // A person's picture is a small square JPEG, kept as base64; anything else is shown as no picture.
   const PHOTO_PX = 96, PHOTO_MAX = 12000;
   const okPhoto = p => typeof p === 'string' && p.length > 0 && p.length <= PHOTO_MAX && /^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(p);
-  // Their round: the picture, or the first letter of their name.
+  // Their round: the picture, or a plain outline (no letters).
   function faceOf(m) {
     const face = document.createElement('span');
     face.className = 'face';
@@ -1348,7 +1336,10 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
       img.draggable = false;
       img.src = 'data:image/jpeg;base64,' + m.photo;
       face.append(img);
-    } else face.textContent = (Array.from((m.name || '').trim())[0] || '').toLocaleUpperCase();
+    } else {
+      face.classList.add('blank');
+      face.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1.3-3.3 4-5 7-5s5.7 1.7 7 5"/></svg>';
+    }
     return face;
   }
   const entriesOf = g => g.entries.filter(e => !e.deleted);
@@ -1789,17 +1780,8 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
       row.dataset.open = id;
       row.dataset.k = 'g:' + id;
       const people = live(g).length;
-      row.innerHTML = '<span class="g-main"><span class="row-title"></span><span class="row-sub"></span></span><span class="g-side"><span class="faces" aria-hidden="true"></span><span class="g-amt"></span></span>';
+      row.innerHTML = '<span class="g-main"><span class="row-title"></span><span class="row-sub"></span></span><span class="g-side"><span class="g-amt"></span></span>';
       row.querySelector('.row-title').textContent = g.group.name;
-      // The people in it: four at most, or three and how many more.
-      const faces = live(g).slice(0, people > 4 ? 3 : 4).map(faceOf);
-      if (people > 4) {
-        const more = document.createElement('span');
-        more.className = 'face';
-        more.textContent = '+' + (people - 3);
-        faces.push(more);
-      }
-      row.querySelector('.faces').append(...faces);
       const latest = entriesOf(g).reduce((a, e) => ((e.updatedAt || e.createdAt || 0) > ((a && (a.updatedAt || a.createdAt)) || 0) ? e : a), null);
       const who = `${people} ${people === 1 ? 'person' : 'people'}`;
       // Owed or owe is the amount's colour; the row's label says it for screen readers.
@@ -1935,7 +1917,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
       const v = net[m.id] || 0;
       row.classList.toggle('even', !v);
       row.firstChild.className = 'bal-who';
-      row.firstChild.append(faceOf(m), Object.assign(document.createElement('span'), { textContent: m.name }));
+      row.firstChild.append(...(okPhoto(m.photo) ? [faceOf(m)] : []), Object.assign(document.createElement('span'), { textContent: m.name }));
       row.querySelector('small').textContent = v > 0 ? 'is owed' : v < 0 ? 'owes' : 'settled';
       const amt = row.querySelector('.bal-amt').lastChild;
       amt.textContent = v ? money(v, code) : '';
@@ -2023,10 +2005,6 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
   }
 
   const TICK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Done"><path d="m2.5 8.5 3.5 3.5 7.5-8"/></svg>';
-  const ARROW = {
-    L: '<svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H1.5M5.5 1 1.5 5l4 4"/></svg>',
-    R: '<svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h19.5M16.5 1l4 4-4 4"/></svg>',
-  };
   // Who an expense was for, seen from `from` (usually the payer): "Group" when
   // it's everyone else in the group, a name for one person, else "3 people".
   function forWhom(g, e, from) {
@@ -2097,20 +2075,19 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     row.className = 'row';
     row.dataset.entry = e.id;
     row.dataset.k = 'e:' + e.id;
-    row.innerHTML = '<span class="row-title"></span><span class="flow"><span class="who-a"></span><span class="arrow"></span><span class="who-b"></span><span class="tail"></span></span><span class="row-amt"><small></small><span></span></span>';
+    row.innerHTML = '<span class="row-title"></span><span class="flow"></span><span class="row-amt"><small></small><span></span></span>';
     const v = view(g, e);
     const title = e.kind === 'payment' ? 'Payment' : e.title;
     row.querySelector('.row-title').textContent = title;
-    row.querySelector('.who-a').textContent = v.a;
-    const arrow = row.querySelector('.arrow');
-    if (v.dir) { arrow.innerHTML = ARROW[v.dir]; arrow.className = 'arrow ' + v.tone; } else arrow.remove();
-    row.querySelector('.who-b').textContent = v.b;
-    // The original amount: in its own currency when that isn't the group's.
+    // One plain line: who paid, and the amount in the currency it was paid in.
     const every = repeatOf(g, e);
-    row.querySelector('.tail').textContent = '· ' + moneyMajor(e.amount, e.currency) + (every ? ` · ${every}` : '');
-    // Who owes whom isn't clear from the arrow and the colour alone, so the word
-    // stays; only "payment" goes, as the row's title already says it.
-    row.querySelector('.row-amt small').textContent = v.label === 'payment' ? '' : v.label;
+    const paid = e.kind === 'payment'
+      ? `${memberName(g, e.from)} paid ${e.to === g.me ? 'you' : memberName(g, e.to)}`
+      : `${payerLabel(g, Object.keys(L.payments(e, g.group.currency)))} paid ${moneyMajor(e.amount, e.currency)}`;
+    row.querySelector('.flow').textContent = paid + (every ? ` · ${every}` : '');
+    // Who owes whom isn't clear from the colour alone, so the word stays; a
+    // payment's line already says who paid whom.
+    row.querySelector('.row-amt small').textContent = e.kind === 'payment' ? '' : v.label;
     const amt = row.querySelector('.row-amt span');
     amt.textContent = v.amount;
     amt.className = v.amtTone;
@@ -3864,6 +3841,7 @@ button.row:focus-visible, #people .bal-row:focus-visible { outline: 2px solid va
     const g = groups.get(current);
     if (!g) return;
     const id = inviting = g.group.id;
+    $('invName').textContent = g.group.name;
     showInvite(id, false);
     openDlg($('invDlg'));
     fetch(`${API}/api/g/${id}/code`, { method: 'POST', signal: within(20_000) }).then(res => (res.ok ? res.json() : null)).catch(() => null).then(got => {
