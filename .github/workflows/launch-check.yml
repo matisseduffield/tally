@@ -61,3 +61,4 @@ jobs:
             echo "=== LOG ==="; cat log.txt
             echo "=== RUNNING ==="; adb shell pidof com.matisseduffield.tally || echo "NOT RUNNING"
             adb exec-out screencap -p > shot.png; echo "SHOT launch.png $(base64 -w0 shot.png)"
+            if grep -q "FATAL EXCEPTION" crash.txt; then echo "::error::The app crashed on launch"; exit 1; fi
